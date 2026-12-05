@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '7.4'
+          coverage: none
+
+      - run: pnpm install
+
+      - run: pnpm run deploy
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${TAG#v}"
+
+          # Notes under "= <version> ... =" in readme.txt's "== Changelog ==" section, blank edges trimmed.
+          notes="$(awk -v v="$version" '
+            /^== / { if (found) exit; in_log = ($0 == "== Changelog =="); next }
+            in_log && /^= / { if (found) exit; found = ($2 == v); next }
+            found { lines[++n] = $0 }
+            END {
+              s = 1; while (s <= n && lines[s] ~ /^[[:space:]]*$/) s++
+              e = n; while (e >= s && lines[e] ~ /^[[:space:]]*$/) e--
+              for (i = s; i <= e; i++) print lines[i]
+            }
+          ' readme.txt)"
+          [ -n "$notes" ] || { echo "no notes for $version" >&2; exit 1; }
+
+          # Latest published release; skips drafts/prereleases, wrong for backport releases.
+          previous="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)"
+
+          {
+            printf '%s\n' "$notes"
+            if [ -n "$previous" ] && [ "$previous" != "$TAG" ]; then
+              printf '\n**Full Changelog**: %s/%s/compare/%s...%s\n' \
+                "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous" "$TAG"
+            fi
+          } > "$RUNNER_TEMP/release-notes.md"
+
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+          gh release upload "$TAG" deploy/*.zip --clobber
