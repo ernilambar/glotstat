@@ -17,8 +17,7 @@ Download the [latest release zip](https://github.com/ernilambar/glotstat/release
 
 ## Contributing
 
-- Run `composer format` then `composer lint` before submitting a PR; both must pass clean.
-- Follow existing code style and keep changes focused.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, commands, and code style.
 
 ## License
 
