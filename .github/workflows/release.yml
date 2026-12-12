@@ -55,17 +55,8 @@ jobs:
         run: |
           version="${TAG#v}"
 
-          # Notes under "= <version> ... =" in readme.txt's "== Changelog ==" section, blank edges trimmed.
-          notes="$(awk -v v="$version" '
-            /^== / { if (found) exit; in_log = ($0 == "== Changelog =="); next }
-            in_log && /^= / { if (found) exit; found = ($2 == v); next }
-            found { lines[++n] = $0 }
-            END {
-              s = 1; while (s <= n && lines[s] ~ /^[[:space:]]*$/) s++
-              e = n; while (e >= s && lines[e] ~ /^[[:space:]]*$/) e--
-              for (i = s; i <= e; i++) print lines[i]
-            }
-          ' readme.txt)"
+          # This version's notes from readme.txt's "== Changelog ==" section (see .flatlogrc.json).
+          notes="$(npx --yes @nilambar/flatlog@3.1.0 get-release-notes "$version" --file readme.txt)"
           [ -n "$notes" ] || { echo "no notes for $version" >&2; exit 1; }
 
           # Latest published release; skips drafts/prereleases, wrong for backport releases.

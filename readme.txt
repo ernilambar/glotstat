@@ -51,7 +51,7 @@ Data is fetched from the [WordPress.org translation API](https://translate.wordp
 == Changelog ==
 
 = 1.0.1 - 2026-08-14 =
-* Fixed: fix PHP warning
+* Fixed: Fix PHP warning
 
 = 1.0.0 - 2026-08-04 =
 * Initial release
