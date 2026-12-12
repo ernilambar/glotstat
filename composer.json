@@ -18,7 +18,7 @@
 		"ernilambar/coding-standard": "^2.0",
 		"php-parallel-lint/php-parallel-lint": "dev-develop#186aee3",
 		"phpcompatibility/phpcompatibility-wp": "^3.0",
-		"wp-cli/i18n-command": "^3.0",
+		"wp-cli/i18n-command": "^3.1",
 		"wp-cli/wp-cli": "^3.0",
 		"wp-coding-standards/wpcs": "^3.4"
 	},
